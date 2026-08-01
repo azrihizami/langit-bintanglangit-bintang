@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Langit Bintang &mdash; Juz Amma</title>
+<meta name="description" content="A star-map draw board for memorising Juz 'Amma. Draw a surah, recite it, light the star.">
+<meta name="theme-color" content="#080D22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080D22'/%3E%3Ccircle cx='32' cy='30' r='11' fill='%23F2C14E'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23EFE7D6'/%3E%3Ccircle cx='50' cy='18' r='2.4' fill='%23FF9A62'/%3E%3Ccircle cx='47' cy='47' r='3' fill='%23EFE7D6'/%3E%3Ccircle cx='15' cy='45' r='2.2' fill='%23F2C14E'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #23306B 0%, rgba(35,48,107,0) 60%),
+      radial-gradient(90% 50% at 20% 105%, #3A2350 0%, rgba(58,35,80,0) 55%),
+      #080D22;
+    color: #EFE7D6;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 16px 34px; }
+
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .eyebrow { font-size: 11px; letter-spacing: .22em; text-transform: uppercase;
+             color: #F2C14E; margin: 0 0 4px; opacity: .85; }
+  .title { font-family: Georgia, "Times New Roman", serif; font-weight: 400;
+           font-size: 30px; line-height: 1; margin: 0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  button { font-family: inherit; cursor: pointer; }
+  .ghost { background: none; border: 1px solid rgba(239,231,214,.22); color: #EFE7D6;
+           border-radius: 999px; padding: 8px 12px; font-size: 15px; }
+  .ghost:hover { border-color: #F2C14E; }
+  .ghost.small { font-size: 12px; padding: 5px 11px; color: #8D96BE; }
+
+  .kidrow { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 14px; }
+  .chip { background: rgba(255,255,255,.05); border: 1px solid rgba(239,231,214,.16);
+          color: #EFE7D6; border-radius: 999px; padding: 6px 14px; font-size: 14px; }
+  .chip.on { background: #F2C14E; color: #231A05; border-color: #F2C14E; font-weight: 700; }
+  .chip.add { border-style: dashed; color: #8D96BE; }
+  #kidEditor { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; }
+  #newName { background: none; border: 0; color: #EFE7D6; font-family: inherit;
+             font-size: 14px; width: 84px; outline: none; }
+  .mini { background: #F2C14E; border: 0; border-radius: 999px; padding: 5px 11px;
+          font-size: 12px; font-weight: 700; color: #231A05; }
+  .mini.danger { background: #FF9A62; color: #2B1004; }
+
+  /* ---- sky ---- */
+  .skywrap { position: relative; border: 1px solid rgba(242,193,78,.18); border-radius: 18px;
+             background: linear-gradient(180deg, rgba(8,13,34,.7), rgba(24,34,74,.55)); overflow: hidden; }
+  #stars { position: relative; height: 230px; width: 100%; }
+  .star { position: absolute; transform: translate(-50%,-50%); border: 0; padding: 0;
+          border-radius: 50%; opacity: .75; animation: twinkle 4.5s ease-in-out infinite;
+          background: radial-gradient(circle, #5A67A0 0%, #2B3465 70%, rgba(43,52,101,0) 72%); }
+  .star:hover { outline: 2px solid rgba(242,193,78,.5); outline-offset: 3px; }
+  .star:focus-visible { outline: 2px solid #F2C14E; outline-offset: 3px; }
+  .star.lit { opacity: 1; box-shadow: 0 0 14px 4px rgba(242,193,78,.45);
+    background: radial-gradient(circle, #FFF3D0 0%, #F2C14E 45%, rgba(242,193,78,.15) 70%, rgba(242,193,78,0) 74%); }
+  .star.warm { opacity: 1; box-shadow: 0 0 10px 2px rgba(255,154,98,.35);
+    background: radial-gradient(circle, #FFD9BC 0%, #FF9A62 55%, rgba(255,154,98,0) 72%); }
+  .star.active { animation: pulse .5s ease-in-out infinite; z-index: 3; }
+  @keyframes twinkle { 0%,100% { opacity: .55 } 50% { opacity: .95 } }
+  @keyframes pulse {
+    0%,100% { transform: translate(-50%,-50%) scale(1) }
+    50%     { transform: translate(-50%,-50%) scale(1.9) }
+  }
+  .shooter { position: absolute; top: 8%; left: -14%; width: 120px; height: 2px; border-radius: 2px;
+             pointer-events: none; background: linear-gradient(90deg, rgba(242,193,78,0), #F2C14E, #fff);
+             animation: shoot 1.5s cubic-bezier(.3,.1,.2,1) forwards; }
+  @keyframes shoot {
+    0%   { transform: translate(0,0) rotate(18deg); opacity: 0 }
+    15%  { opacity: 1 }
+    100% { transform: translate(860px,190px) rotate(18deg); opacity: 0 }
+  }
+  .skyfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px;
+             color: #8D96BE; padding: 10px 14px; border-top: 1px solid rgba(239,231,214,.08); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 10px; }
+  .dot.gold { background: #F2C14E; margin-left: 0; }
+  .dot.warm { background: #FF9A62; }
+  .dot.dim  { background: #3A4478; }
+
+  /* ---- card ---- */
+  .stage { margin-top: 18px; text-align: center; }
+  .card { position: relative; border-radius: 20px; padding: 22px 18px 24px; min-height: 200px;
+          display: flex; flex-direction: column; justify-content: center;
+          background: linear-gradient(160deg, rgba(242,193,78,.10), rgba(24,34,74,.9));
+          border: 1px solid rgba(242,193,78,.28); }
+  .card.empty { border-style: dashed; border-color: rgba(239,231,214,.18); background: rgba(255,255,255,.02); }
+  .card.blur .arabic, .card.blur .translit, .card.blur .meaning { filter: blur(1.5px); opacity: .75; }
+  .cardtop { display: flex; justify-content: space-between; font-size: 12px; color: #F2C14E;
+             letter-spacing: .14em; text-transform: uppercase; margin-bottom: 6px; }
+  .num { font-family: Georgia, serif; }
+  .ayat { color: #8D96BE; }
+  .arabic { margin: 0; direction: rtl; font-size: 54px; line-height: 1.5;
+            font-family: "Amiri", "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", serif;
+            text-shadow: 0 0 24px rgba(242,193,78,.35); }
+  .glyph { color: #3A4478; font-size: 40px; margin: 0; }
+  .translit { font-family: Georgia, serif; font-size: 26px; margin: 2px 0 4px; }
+  .meaning { font-size: 14px; color: #8D96BE; margin: 0; }
+
+  #burst { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  #burst i { position: absolute; width: 0; height: 0; }
+  #burst i b { position: absolute; width: 7px; height: 7px; background: #F2C14E;
+               border-radius: 50%; animation: fly .95s ease-out forwards; }
+  @keyframes fly {
+    0%   { transform: translateX(0) scale(.4); opacity: 1 }
+    100% { transform: translateX(110px) scale(0); opacity: 0 }
+  }
+
+  .btn { font-weight: 700; border: 0; border-radius: 999px; padding: 16px 26px;
+         font-size: 17px; width: 100%; margin-top: 16px; }
+  .btn:active { transform: scale(.97); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.draw { background: linear-gradient(100deg, #F2C14E, #FFDE8A); color: #241B05;
+              box-shadow: 0 8px 26px rgba(242,193,78,.28); }
+  .btn.pass { background: linear-gradient(100deg, #49C2A8, #7FE3CC); color: #042A22; }
+  .btn.again { background: rgba(255,154,98,.14); color: #FF9A62; border: 1px solid rgba(255,154,98,.45); }
+  #verdict { display: flex; gap: 10px; }
+  #banner { min-height: 20px; margin: 10px 0 0; font-size: 14px; color: #F2C14E;
+            opacity: 0; transition: opacity .3s; }
+  #banner.show { opacity: 1; }
+
+  .panel { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 22px;
+           background: rgba(255,255,255,.03); border: 1px solid rgba(239,231,214,.1);
+           border-radius: 14px; padding: 14px; }
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 11px; letter-spacing: .14em;
+           text-transform: uppercase; color: #8D96BE; flex: 1; min-width: 150px; }
+  .field select { font-family: inherit; font-size: 14px; letter-spacing: 0; text-transform: none;
+                  background: #18224A; color: #EFE7D6; border: 1px solid rgba(239,231,214,.18);
+                  border-radius: 9px; padding: 9px 10px; }
+  .counts { font-size: 13px; color: #8D96BE; padding-bottom: 9px; }
+  .counts b { color: #EFE7D6; }
+
+  .foot { margin-top: 22px; }
+  .bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0;
+              background: linear-gradient(90deg, #FF9A62, #F2C14E);
+              transition: width .6s cubic-bezier(.2,.8,.2,1); }
+  .footrow { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+             margin-top: 9px; font-size: 13px; color: #8D96BE; flex-wrap: wrap; }
+  #resetAsk { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #FF9A62; }
+  .hide { display: none !important; }
+
+  @media (max-width: 520px) {
+    .arabic { font-size: 42px; } .translit { font-size: 22px; } .title { font-size: 25px; }
+    #stars { height: 200px; } #verdict { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="head">
+    <div>
+      <p class="eyebrow">Juz 'Amma &middot; 37 surah</p>
+      <h1 class="title">Langit Bintang</h1>
+    </div>
+    <button class="ghost" id="soundBtn" aria-label="Toggle sound">&#128276;</button>
+  </header>
+
+  <div class="kidrow" id="kidRow"></div>
+
+  <section class="skywrap">
+    <div id="stars"></div>
+    <div class="skyfoot">
+      <span class="dot gold"></span> <span id="cLit">0</span> lit
+      <span class="dot warm"></span> <span id="cWarm">0</span> to revisit
+      <span class="dot dim"></span> <span id="cDim">37</span> waiting
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="card empty" id="card">
+      <div class="cardtop hide" id="cardTop">
+        <span class="num" id="cNum"></span>
+        <span class="ayat" id="cAyat"></span>
+      </div>
+      <p class="glyph" id="cGlyph">&#10022;</p>
+      <p class="arabic hide" id="cArabic"></p>
+      <p class="translit hide" id="cTranslit"></p>
+      <p class="meaning" id="cMeaning">Tap the button and the sky will choose.</p>
+      <div id="burst"></div>
+    </div>
+
+    <button class="btn draw" id="drawBtn">Cabut surah</button>
+    <div id="verdict" class="hide">
+      <button class="btn pass" id="passBtn">Lulus &mdash; light the star</button>
+      <button class="btn again" id="againBtn">Ulang lagi</button>
+    </div>
+
+    <p id="banner">&nbsp;</p>
+  </section>
+
+  <section class="panel">
+    <label class="field">
+      <span>Draw from</span>
+      <select id="fStatus">
+        <option value="all">Every surah</option>
+        <option value="new">Not yet passed</option>
+        <option value="practice">Needs revisiting</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Length</span>
+      <select id="fLength">
+        <option value="all">Any</option>
+        <option value="short">Short &middot; up to 8 ayat</option>
+        <option value="medium">Medium &middot; 9-20 ayat</option>
+        <option value="long">Long &middot; 21+ ayat</option>
+      </select>
+    </label>
+    <div class="counts"><b id="cPool">37</b> in the draw &middot; <b id="cToday">0</b> recited today</div>
+  </section>
+
+  <footer class="foot">
+    <div class="bar"><span id="barFill"></span></div>
+    <div class="footrow">
+      <span id="progressText">0 / 37 stars lit</span>
+      <button class="ghost small" id="resetBtn">Reset sky</button>
+      <span id="resetAsk" class="hide">
+        Clear all stars?
+        <button class="mini danger" id="resetYes">Yes, clear</button>
+        <button class="ghost small" id="resetNo">Keep</button>
+      </span>
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var SURAHS = [
+    { n:78,  ar:"\u0627\u0644\u0646\u0628\u0623", tr:"An-Naba'", ayat:40, ms:"Berita Besar", en:"The Tidings" },
+    { n:79,  ar:"\u0627\u0644\u0646\u0627\u0632\u0639\u0627\u062A", tr:"An-Nazi'at", ayat:46, ms:"Malaikat Yang Mencabut", en:"Those Who Pull Out" },
+    { n:80,  ar:"\u0639\u0628\u0633", tr:"'Abasa", ayat:42, ms:"Ia Bermasam Muka", en:"He Frowned" },
+    { n:81,  ar:"\u0627\u0644\u062A\u0643\u0648\u064A\u0631", tr:"At-Takwir", ayat:29, ms:"Menggulung", en:"The Folding Up" },
+    { n:82,  ar:"\u0627\u0644\u0625\u0646\u0641\u0637\u0627\u0631", tr:"Al-Infitar", ayat:19, ms:"Terbelah", en:"The Cleaving" },
+    { n:83,  ar:"\u0627\u0644\u0645\u0637\u0641\u0641\u064A\u0646", tr:"Al-Mutaffifin", ayat:36, ms:"Orang Yang Curang", en:"The Defrauders" },
+    { n:84,  ar:"\u0627\u0644\u0625\u0646\u0634\u0642\u0627\u0642", tr:"Al-Inshiqaq", ayat:25, ms:"Terbelah", en:"The Splitting Open" },
+    { n:85,  ar:"\u0627\u0644\u0628\u0631\u0648\u062C", tr:"Al-Buruj", ayat:22, ms:"Gugusan Bintang", en:"The Constellations" },
+    { n:86,  ar:"\u0627\u0644\u0637\u0627\u0631\u0642", tr:"At-Tariq", ayat:17, ms:"Yang Datang Di Malam Hari", en:"The Night Star" },
+    { n:87,  ar:"\u0627\u0644\u0623\u0639\u0644\u0649", tr:"Al-A'la", ayat:19, ms:"Yang Maha Tinggi", en:"The Most High" },
+    { n:88,  ar:"\u0627\u0644\u063A\u0627\u0634\u064A\u0629", tr:"Al-Ghashiyah", ayat:26, ms:"Hari Pembalasan", en:"The Overwhelming" },
+    { n:89,  ar:"\u0627\u0644\u0641\u062C\u0631", tr:"Al-Fajr", ayat:30, ms:"Waktu Fajar", en:"The Dawn" },
+    { n:90,  ar:"\u0627\u0644\u0628\u0644\u062F", tr:"Al-Balad", ayat:20, ms:"Negeri", en:"The City" },
+    { n:91,  ar:"\u0627\u0644\u0634\u0645\u0633", tr:"Ash-Shams", ayat:15, ms:"Matahari", en:"The Sun" },
+    { n:92,  ar:"\u0627\u0644\u0644\u064A\u0644", tr:"Al-Lail", ayat:21, ms:"Malam", en:"The Night" },
+    { n:93,  ar:"\u0627\u0644\u0636\u062D\u0649", tr:"Ad-Duha", ayat:11, ms:"Waktu Dhuha", en:"The Morning Light" },
+    { n:94,  ar:"\u0627\u0644\u0634\u0631\u062D", tr:"Ash-Sharh", ayat:8, ms:"Kelapangan", en:"The Relief" },
+    { n:95,  ar:"\u0627\u0644\u062A\u064A\u0646", tr:"At-Tin", ayat:8, ms:"Buah Tin", en:"The Fig" },
+    { n:96,  ar:"\u0627\u0644\u0639\u0644\u0642", tr:"Al-'Alaq", ayat:19, ms:"Segumpal Darah", en:"The Clot" },
+    { n:97,  ar:"\u0627\u0644\u0642\u062F\u0631", tr:"Al-Qadr", ayat:5, ms:"Kemuliaan", en:"The Night of Power" },
+    { n:98,  ar:"\u0627\u0644\u0628\u064A\u0646\u0629", tr:"Al-Bayyinah", ayat:8, ms:"Bukti Yang Nyata", en:"The Clear Proof" },
+    { n:99,  ar:"\u0627\u0644\u0632\u0644\u0632\u0644\u0629", tr:"Az-Zalzalah", ayat:8, ms:"Kegoncangan", en:"The Earthquake" },
+    { n:100, ar:"\u0627\u0644\u0639\u0627\u062F\u064A\u0627\u062A", tr:"Al-'Adiyat", ayat:11, ms:"Kuda Perang", en:"The Chargers" },
+    { n:101, ar:"\u0627\u0644\u0642\u0627\u0631\u0639\u0629", tr:"Al-Qari'ah", ayat:11, ms:"Hari Kiamat", en:"The Striking Hour" },
+    { n:102, ar:"\u0627\u0644\u062A\u0643\u0627\u062B\u0631", tr:"At-Takathur", ayat:8, ms:"Bermegah-megah", en:"Rivalry in Increase" },
+    { n:103, ar:"\u0627\u0644\u0639\u0635\u0631", tr:"Al-'Asr", ayat:3, ms:"Masa", en:"Time" },
+    { n:104, ar:"\u0627\u0644\u0647\u0645\u0632\u0629", tr:"Al-Humazah", ayat:9, ms:"Pengumpat", en:"The Slanderer" },
+    { n:105, ar:"\u0627\u0644\u0641\u064A\u0644", tr:"Al-Fil", ayat:5, ms:"Gajah", en:"The Elephant" },
+    { n:106, ar:"\u0642\u0631\u064A\u0634", tr:"Quraysh", ayat:4, ms:"Suku Quraisy", en:"Quraysh" },
+    { n:107, ar:"\u0627\u0644\u0645\u0627\u0639\u0648\u0646", tr:"Al-Ma'un", ayat:7, ms:"Barang Yang Berguna", en:"Small Kindnesses" },
+    { n:108, ar:"\u0627\u0644\u0643\u0648\u062B\u0631", tr:"Al-Kawthar", ayat:3, ms:"Nikmat Yang Melimpah", en:"Abundance" },
+    { n:109, ar:"\u0627\u0644\u0643\u0627\u0641\u0631\u0648\u0646", tr:"Al-Kafirun", ayat:6, ms:"Orang Kafir", en:"The Disbelievers" },
+    { n:110, ar:"\u0627\u0644\u0646\u0635\u0631", tr:"An-Nasr", ayat:3, ms:"Pertolongan", en:"The Help" },
+    { n:111, ar:"\u0627\u0644\u0645\u0633\u062F", tr:"Al-Masad", ayat:5, ms:"Sabut", en:"Palm Fibre" },
+    { n:112, ar:"\u0627\u0644\u0625\u062E\u0644\u0627\u0635", tr:"Al-Ikhlas", ayat:4, ms:"Ikhlas", en:"Sincerity" },
+    { n:113, ar:"\u0627\u0644\u0641\u0644\u0642", tr:"Al-Falaq", ayat:5, ms:"Waktu Subuh", en:"The Daybreak" },
+    { n:114, ar:"\u0627\u0644\u0646\u0627\u0633", tr:"An-Nas", ayat:6, ms:"Manusia", en:"Mankind" }
+  ];
+
+  var ROWS = [5, 6, 7, 6, 7, 6];
+  var STORE_KEY = "juzamma:board:v1";
+  var EMOJIS = ["\u2B50", "\uD83C\uDF19", "\uD83E\uDD8B", "\uD83D\uDC1D", "\uD83C\uDF38", "\uD83D\uDE80"];
+
+  function jitter(i, salt) {
+    var x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  var POSITIONS = [];
+  (function () {
+    var i = 0;
+    for (var r = 0; r < ROWS.length; r++) {
+      for (var c = 0; c < ROWS[r]; c++) {
+        var x = ((c + 1) / (ROWS[r] + 1)) * 100 + (jitter(i, 1) - 0.5) * 7;
+        var y = ((r + 1) / (ROWS.length + 1)) * 100 + (jitter(i, 2) - 0.5) * 9;
+        POSITIONS.push({ x: Math.max(5, Math.min(95, x)), y: Math.max(6, Math.min(94, y)) });
+        i++;
+      }
+    }
+  })();
+
+  function band(a) { return a <= 8 ? "short" : (a <= 20 ? "medium" : "long"); }
+  function todayKey() { return new Date().toISOString().slice(0, 10); }
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------------- state ---------------- */
+  var state = {
+    kids: [{ id: "k1", name: "Anak", emoji: "\u2B50" }],
+    active: "k1",
+    log: { k1: {} },
+    sound: true
+  };
+  var current = null, spinning = false, timers = [];
+
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (e) { /* private mode or full storage - keep playing anyway */ }
+  }
+
+  function load(done) {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.kids && s.kids.length) {
+          state.kids = s.kids;
+          state.active = s.active || s.kids[0].id;
+          state.log = s.log || {};
+          state.sound = s.sound !== false;
+        }
+      }
+    } catch (e) { /* start fresh */ }
+    done();
+  }
+
+  function rec() {
+    if (!state.log[state.active]) state.log[state.active] = {};
+    return state.log[state.active];
+  }
+  function kidName() {
+    for (var i = 0; i < state.kids.length; i++) {
+      if (state.kids[i].id === state.active) return state.kids[i].name;
+    }
+    return "";
+  }
+
+  /* ---------------- sound ---------------- */
+  var actx = null;
+  function chime(kind) {
+    if (!state.sound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!actx) actx = new AC();
+      if (actx.state === "suspended") actx.resume();
+      var notes = kind === "pass" ? [660, 880, 1320] : (kind === "again" ? [440, 392] : [523, 659]);
+      for (var i = 0; i < notes.length; i++) {
+        var o = actx.createOscillator(), g = actx.createGain();
+        var t0 = actx.currentTime + i * 0.09;
+        o.type = "sine";
+        o.frequency.value = notes[i];
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(0.15, t0 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t0); o.stop(t0 + 0.4);
+      }
+    } catch (e) {}
+  }
+
+  /* ---------------- pool ---------------- */
+  function pool() {
+    var st = $("fStatus").value, ln = $("fLength").value, r = rec(), out = [];
+    for (var i = 0; i < SURAHS.length; i++) {
+      var s = SURAHS[i], status = r[s.n] ? r[s.n].status : null;
+      if (st === "new" && status === "pass") continue;
+      if (st === "practice" && status !== "practice") continue;
+      if (ln !== "all" && band(s.ayat) !== ln) continue;
+      out.push(s);
+    }
+    return out;
+  }
+
+  /* ---------------- rendering ---------------- */
+  function renderKids() {
+    var row = $("kidRow");
+    row.innerHTML = "";
+    state.kids.forEach(function (k) {
+      var b = document.createElement("button");
+      b.className = "chip" + (k.id === state.active ? " on" : "");
+      b.textContent = k.emoji + " " + k.name;
+      b.onclick = function () {
+        state.active = k.id;
+        current = null;
+        hideReset();
+        save(); renderAll();
+      };
+      row.appendChild(b);
+    });
+
+    var editor = document.createElement("span");
+    editor.className = "chip";
+    editor.id = "kidEditor";
+    var input = document.createElement("input");
+    input.id = "newName"; input.placeholder = "Name"; input.maxLength = 14;
+    var ok = document.createElement("button");
+    ok.className = "mini"; ok.textContent = "Add";
+    ok.onclick = function () { doAddKid(input.value); };
+    input.onkeydown = function (e) { if (e.key === "Enter") doAddKid(input.value); };
+    editor.appendChild(input); editor.appendChild(ok);
+    editor.classList.add("hide");
+
+    var add = document.createElement("button");
+    add.className = "chip add";
+    add.textContent = "+ Child";
+    add.onclick = function () {
+      add.classList.add("hide");
+      editor.classList.remove("hide");
+      input.focus();
+    };
+
+    row.appendChild(add);
+    row.appendChild(editor);
+  }
+
+  function doAddKid(name) {
+    name = (name || "").trim();
+    if (!name) return;
+    var id = "k" + Date.now();
+    state.kids.push({ id: id, name: name, emoji: EMOJIS[state.kids.length % EMOJIS.length] });
+    state.log[id] = {};
+    state.active = id;
+    save(); renderAll();
+  }
+
+  function renderStars() {
+    var box = $("stars"), r = rec();
+    box.innerHTML = "";
+    SURAHS.forEach(function (s, i) {
+      var p = POSITIONS[i];
+      var size = 8 + Math.min(14, s.ayat * 0.28);
+      var status = r[s.n] ? r[s.n].status : null;
+      var b = document.createElement("button");
+      b.className = "star" + (status === "pass" ? " lit" : (status === "practice" ? " warm" : ""));
+      b.style.left = p.x + "%";
+      b.style.top = p.y + "%";
+      b.style.width = size + "px";
+      b.style.height = size + "px";
+      b.style.animationDelay = ((i % 7) * 0.4) + "s";
+      b.title = s.n + ". " + s.tr + " \u2014 " + s.ayat + " ayat";
+      b.innerHTML = '<span class="sr">' + s.tr + "</span>";
+      b.onclick = function () {
+        if (spinning) return;
+        current = s.n;
+        showCard(s);
+        setBanner("");
+        renderStars();
+        showVerdict(true);
+      };
+      if (current === s.n) b.classList.add("active");
+      box.appendChild(b);
+    });
+  }
+
+  function showCard(s) {
+    $("cGlyph").classList.add("hide");
+    $("cardTop").classList.remove("hide");
+    $("cArabic").classList.remove("hide");
+    $("cTranslit").classList.remove("hide");
+    $("card").classList.remove("empty");
+    $("cNum").textContent = s.n;
+    $("cAyat").textContent = s.ayat + " ayat";
+    $("cArabic").textContent = s.ar;
+    $("cTranslit").textContent = s.tr;
+    $("cMeaning").textContent = s.ms + " \u00B7 " + s.en;
+  }
+
+  function resetCard() {
+    $("cGlyph").classList.remove("hide");
+    $("cardTop").classList.add("hide");
+    $("cArabic").classList.add("hide");
+    $("cTranslit").classList.add("hide");
+    $("card").classList.add("empty");
+    $("cMeaning").textContent = "Tap the button and the sky will choose.";
+  }
+
+  function showVerdict(on) {
+    $("verdict").classList.toggle("hide", !on);
+    $("drawBtn").classList.toggle("hide", on);
+  }
+
+  function setBanner(text) {
+    var el = $("banner");
+    el.textContent = text || "\u00A0";
+    el.classList.toggle("show", !!text);
+  }
+
+  function renderCounts() {
+    var r = rec(), lit = 0, warm = 0, today = 0, t = todayKey();
+    SURAHS.forEach(function (s) {
+      var e = r[s.n];
+      if (!e) return;
+      if (e.status === "pass") lit++;
+      else if (e.status === "practice") warm++;
+      if (e.at === t) today++;
+    });
+    $("cLit").textContent = lit;
+    $("cWarm").textContent = warm;
+    $("cDim").textContent = 37 - lit - warm;
+    $("cPool").textContent = pool().length;
+    $("cToday").textContent = today;
+    $("barFill").style.width = ((lit / 37) * 100) + "%";
+    $("progressText").textContent = lit + " / 37 stars lit for " + kidName();
+    $("soundBtn").innerHTML = state.sound ? "&#128276;" : "&#128277;";
+  }
+
+  function renderAll() {
+    renderKids();
+    renderStars();
+    renderCounts();
+    resetCard();
+    showVerdict(false);
+    current = null;
+  }
+
+  /* ---------------- actions ---------------- */
+  function draw() {
+    if (spinning) return;
+    var p = pool();
+    if (!p.length) { setBanner("No surah left in this set. Change the filters."); return; }
+    spinning = true;
+    current = null;
+    setBanner("");
+    $("card").classList.add("blur");
+    $("drawBtn").disabled = true;
+    chime("draw");
+
+    var shooter = document.createElement("span");
+    shooter.className = "shooter";
+    $("stars").appendChild(shooter);
+    timers.push(setTimeout(function () {
+      if (shooter.parentNode) shooter.parentNode.removeChild(shooter);
+    }, 1600));
+
+    var pick = p[Math.floor(Math.random() * p.length)];
+    var t = 0;
+    for (var d = 60; t < 1400; d = d * 1.14) {
+      t += d;
+      (function (delay) {
+        timers.push(setTimeout(function () {
+          showCard(p[Math.floor(Math.random() * p.length)]);
+        }, delay));
+      })(t);
+    }
+    timers.push(setTimeout(function () {
+      showCard(pick);
+      current = pick.n;
+      spinning = false;
+      $("card").classList.remove("blur");
+      $("drawBtn").disabled = false;
+      renderStars();
+      showVerdict(true);
+    }, t + 140));
+  }
+
+  function sparkle() {
+    var box = $("burst");
+    box.innerHTML = "";
+    for (var i = 0; i < 16; i++) {
+      var arm = document.createElement("i");
+      arm.style.transform = "rotate(" + ((i / 16) * 360 + jitter(i, 9) * 20) + "deg) scale(" + (0.6 + jitter(i, 3) * 0.9) + ")";
+      var dot = document.createElement("b");
+      dot.style.animationDelay = (jitter(i, 4) * 0.15) + "s";
+      arm.appendChild(dot);
+      box.appendChild(arm);
+    }
+    timers.push(setTimeout(function () { box.innerHTML = ""; }, 1200));
+  }
+
+  function mark(status) {
+    if (current == null) return;
+    var r = rec();
+    var prev = r[current] || { passes: 0, tries: 0 };
+    r[current] = {
+      status: status,
+      passes: prev.passes + (status === "pass" ? 1 : 0),
+      tries: prev.tries + 1,
+      at: todayKey()
+    };
+    if (status === "pass") {
+      sparkle();
+      setBanner("Syabas " + kidName() + "! Star lit.");
+    } else {
+      setBanner("Noted \u2014 we'll come back to this one.");
+    }
+    chime(status === "pass" ? "pass" : "again");
+    save();
+    current = null;
+    renderStars();
+    renderCounts();
+    timers.push(setTimeout(function () {
+      resetCard();
+      showVerdict(false);
+    }, 900));
+  }
+
+  function hideReset() {
+    $("resetAsk").classList.add("hide");
+    $("resetBtn").classList.remove("hide");
+  }
+
+  /* ---------------- wiring ---------------- */
+  $("drawBtn").onclick = draw;
+  $("passBtn").onclick = function () { mark("pass"); };
+  $("againBtn").onclick = function () { mark("practice"); };
+  $("fStatus").onchange = renderCounts;
+  $("fLength").onchange = renderCounts;
+  $("soundBtn").onclick = function () { state.sound = !state.sound; save(); renderCounts(); };
+
+  $("resetBtn").onclick = function () {
+    $("resetBtn").classList.add("hide");
+    $("resetAsk").classList.remove("hide");
+    timers.push(setTimeout(hideReset, 6000));
+  };
+  $("resetNo").onclick = hideReset;
+  $("resetYes").onclick = function () {
+    state.log[state.active] = {};
+    save();
+    hideReset();
+    renderAll();
+    setBanner("Sky reset. Fresh start.");
+  };
+
+  load(function () { renderAll(); });
+})();
+</script>
+</body>
+</html>
